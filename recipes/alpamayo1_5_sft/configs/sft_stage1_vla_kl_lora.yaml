@@ -1,0 +1,29 @@
+# Ready-to-run single-GPU LoRA SFT for the local data/vla_kl layout.
+# Paths are relative to recipes/alpamayo1_5_sft, where the launcher runs.
+defaults:
+  - sft_stage1_local_coc
+  - _self_
+
+model:
+  checkpoint_path: ../../data/vla_kl/checkpoint
+  lora:
+    enabled: true
+
+data:
+  train_dataset:
+    sample_root: ../../data/vla_kl/sample
+    formal_versions:
+      - ../../data/vla_kl/train_labels
+  val_dataset:
+    sample_root: ../../data/vla_kl/sample
+    formal_versions:
+      - ../../data/vla_kl/val_labels
+
+trainer:
+  deepspeed: null
+  dataloader_num_workers: 2
+  dataloader_persistent_workers: true
+  dataloader_prefetch_factor: 2
+
+paths:
+  output_dir: ../../.training_outputs/vla_kl_lora

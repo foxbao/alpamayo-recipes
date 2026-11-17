@@ -75,6 +75,21 @@ export NPROC_PER_NODE=8
 export LOCAL_COC_OUTPUT_DIR=/data/training_runs/local_coc_stage1/run_001
 ```
 
+如果使用仓库根目录下已经配置好的 `data/vla_kl/` 软链接，可以直接用固定配置启动单卡 LoRA：
+
+```bash
+./recipes/alpamayo1_5_sft/scripts/train_vla_kl_lora.sh
+```
+
+先做 10 步 smoke：
+
+```bash
+./recipes/alpamayo1_5_sft/scripts/train_vla_kl_lora.sh --max-steps 10
+```
+
+脚本默认输出到 `.training_outputs/vla_kl_lora/`，也可以用
+`--output-dir /path/to/run` 覆盖。
+
 先做一个限步训练运行，确认多卡启动、数据读取、保存路径和训练日志：
 
 ```bash
