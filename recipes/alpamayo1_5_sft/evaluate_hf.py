@@ -75,7 +75,16 @@ def evaluate(cfg: DictConfig) -> None:
                         "The evaluation checkpoint is a LoRA adapter, but model.lora is missing"
                     )
                 cfg.model.lora.enabled = True
-                cfg.model.lora.adapter_path = cfg.evaluate.eval_ckpt
+                # Hydra's structured config does not allow adding this runtime-only
+                # field through attribute assignment. Force-add it before model
+                # instantiation so ``evaluate.eval_ckpt`` works without a hidden
+                # ``+model.lora.adapter_path=...`` override.
+                OmegaConf.update(
+                    cfg.model,
+                    "lora.adapter_path",
+                    str(cfg.evaluate.eval_ckpt),
+                    force_add=True,
+                )
                 logger.info(
                     f"Loading LoRA adapter {cfg.evaluate.eval_ckpt} on base checkpoint "
                     f"{cfg.model.checkpoint_path}"
