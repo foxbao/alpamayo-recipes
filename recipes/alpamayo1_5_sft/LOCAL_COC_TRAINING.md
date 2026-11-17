@@ -104,6 +104,31 @@ torchrun --nproc_per_node=1 -m alpamayo1_5_sft.evaluate_hf \
   evaluate.eval_ckpt=/path/to/smoke_lora/checkpoint-XXXX
 ```
 
+## 使用挂载盘里的 indexed CoC 数据
+
+这台机器上还有一套已经生成好的 CoC/轨迹索引：
+`/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/`。其中 `index_train.jsonl`
+有 5,576 条，`index_val.jsonl` 有 313 条；每条记录有 12 张图、CoC 文本和
+`tensors/*.npz` 中的 16 步历史/64 步未来轨迹。适配器会只读这些文件，并把旧的
+`/mnt/disk3/...` 路径映射到当前挂载点，不会修改原始数据。
+
+单卡 A800 建议先用 LoRA 做限步验证：
+
+```bash
+cd /path/to/alpamayo-recipes
+export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint"
+export INDEXED_COC_TRAIN_INDEX=/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/index_train.jsonl
+export INDEXED_COC_VAL_INDEX=/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/index_val.jsonl
+export INDEXED_COC_TENSOR_ROOT=/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2
+export INDEXED_COC_OUTPUT_DIR=/data/training_runs/indexed_coc_lora/run_001
+export NPROC_PER_NODE=1
+INDEXED_COC_MAX_STEPS=10 ./recipes/alpamayo1_5_sft/scripts/run_indexed_coc_sft.sh
+```
+
+验证通过后，去掉 `INDEXED_COC_MAX_STEPS` 即可按配置中的 epoch 数训练。当前这套
+索引的训练/验证划分不是按独立数据组严格隔离的，验证 loss 只能看作训练链路检查，
+不能作为泛化指标。
+
 这 10 步会更新完整 Stage 1 模型，和先前只训练末端归一化层的 5 步内存安全 smoke test 不同。它只用于验证训练入口，不代表训练效果。确认日志、GPU 显存和输出目录都正常后，准备完整训练时不设置 `LOCAL_COC_MAX_STEPS`，脚本会使用配置中的 epoch 数和训练参数：
 
 ```bash

@@ -1,0 +1,47 @@
+# Stage-1 SFT on the workspace's indexed CoC/trajectory export.
+defaults:
+  - sft_base
+  - /models/ar1_5_base@model
+  - override /vla_processor@data.train_dataset.vla_preprocess_args: local_coc
+  - override /vla_processor@data.val_dataset.vla_preprocess_args: local_coc
+  - _self_
+
+data:
+  train_dataset:
+    _target_: alpamayo1_5_sft.datasets.indexed_coc.IndexedCocDataset
+    _recursive_: false
+    local_dir: null
+    chunk_ids: null
+    use_default_keyframe: false
+    index_path: ???
+    tensor_root: ???
+    max_samples: null
+    vla_preprocess_args:
+      generation_mode: false
+  val_dataset:
+    _target_: alpamayo1_5_sft.datasets.indexed_coc.IndexedCocDataset
+    _recursive_: false
+    local_dir: null
+    chunk_ids: null
+    use_default_keyframe: false
+    index_path: ???
+    tensor_root: ${data.train_dataset.tensor_root}
+    max_samples: null
+    vla_preprocess_args:
+      generation_mode: true
+
+trainer:
+  lr_multiplier:
+    vlm.model.visual: 0.1
+  ddp_find_unused_parameters: false
+  gradient_accumulation_steps: 4
+  learning_rate: 1e-5
+  warmup_steps: 500
+
+paths:
+  output_dir: output_stage1_indexed_coc
+
+evaluate:
+  eval_ckpt: null
+
+task_name: alpamayo_1_5_sft_stage1_indexed_coc

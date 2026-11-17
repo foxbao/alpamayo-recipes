@@ -6,6 +6,7 @@ dist/
 outputs/*
 *.egg-info
 output_stage*
+.training_outputs/
 data/vla_kl/sample
 data/vla_kl/train_labels
 data/vla_kl/val_labels
