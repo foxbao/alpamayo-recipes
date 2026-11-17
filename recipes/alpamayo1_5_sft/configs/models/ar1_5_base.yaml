@@ -1,3 +1,13 @@
 _target_: alpamayo1_5_sft.models.sft_base_model.TrainableReasoningVLA.from_alpamayo_checkpoint
 checkpoint_path: ???
 vlm_name_or_path: Qwen/Qwen3-VL-8B-Instruct
+lora:
+  enabled: false
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj

@@ -81,6 +81,29 @@ export LOCAL_COC_OUTPUT_DIR=/data/training_runs/local_coc_stage1/run_001
 LOCAL_COC_MAX_STEPS=10 ./scripts/run_local_coc_sft.sh
 ```
 
+For a single 80 GB GPU, the launcher also supports the built-in LoRA path. It
+freezes the base VLM and trains rank-8 adapters on the attention projections;
+the saved checkpoint contains only the adapter tensors and is loaded together
+with the original A1 checkpoint during evaluation:
+
+```bash
+export LOCAL_COC_LORA=1
+./scripts/run_local_coc_sft.sh
+```
+
+The default remains full-parameter SFT. LoRA adapter checkpoints are not
+resumable with the full optimizer state; start a new run from the base
+checkpoint and pass the adapter directory for evaluation:
+
+```bash
+torchrun --nproc_per_node=1 -m alpamayo1_5_sft.evaluate_hf \
+  --config-path pkg://alpamayo1_5_sft/configs \
+  --config-name sft_stage1_local_coc \
+  model.checkpoint_path=/path/to/Alpamayo-1.5-10B-A1-format \
+  model.lora.enabled=true \
+  evaluate.eval_ckpt=/path/to/smoke_lora/checkpoint-XXXX
+```
+
 这 10 步会更新完整 Stage 1 模型，和先前只训练末端归一化层的 5 步内存安全 smoke test 不同。它只用于验证训练入口，不代表训练效果。确认日志、GPU 显存和输出目录都正常后，准备完整训练时不设置 `LOCAL_COC_MAX_STEPS`，脚本会使用配置中的 epoch 数和训练参数：
 
 ```bash

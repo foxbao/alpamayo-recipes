@@ -24,6 +24,12 @@ import torch
 from transformers.utils import ModelOutput
 from hydra.utils import instantiate
 from safetensors.torch import load_file as load_safetensors_file
+from alpamayo1_5_sft.models.lora import (
+    inject_lora,
+    load_lora_adapter,
+    save_lora_adapter as write_lora_adapter,
+    trainable_parameter_count,
+)
 
 from alpamayo_r1.models.base_model import (
     ReasoningVLA,
@@ -149,6 +155,16 @@ def load_alpamayo1_vlm(
     return model
 
 
+def checkpoint_has_lora_adapters(checkpoint_path: str) -> bool:
+    """Return whether a Trainer checkpoint contains wrapped LoRA layers."""
+    index_path = Path(checkpoint_path) / "model.safetensors.index.json"
+    if not index_path.exists():
+        return False
+    with index_path.open("r", encoding="utf-8") as f:
+        weight_map = json.load(f).get("weight_map", {})
+    return any(".base_layer." in key or ".lora_A" in key for key in weight_map)
+
+
 class TrajectoryFusionWithFutureMixin(TrajectoryFusionMixin):
     def fuse_traj_tokens(
         self, input_ids: torch.Tensor, traj_data: dict[str, Any] | None = None
@@ -215,6 +231,7 @@ class TrainableReasoningVLA(ReasoningVLA, TrajectoryFusionWithFutureMixin):
         cls,
         checkpoint_path: str,
         vlm_name_or_path: str,
+        lora: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> "ReasoningVLA":
         """Load the base ReasoningVLA from a full Alpamayo checkpoint.
@@ -273,9 +290,41 @@ class TrainableReasoningVLA(ReasoningVLA, TrajectoryFusionWithFutureMixin):
             pretrained_modules["traj_tokenizer"] = instantiate(config.traj_tokenizer_cfg)
 
         model = cls(config, pretrained_modules=pretrained_modules or None)
+        lora_enabled = lora is not None and bool(lora.get("enabled", False))
+        # A LoRA Trainer checkpoint contains ``base_layer``/adapter keys, so its
+        # wrappers must exist before loading. A raw A1 checkpoint has the original
+        # linear keys and is loaded first, then wrapped for training.
+        lora_checkpoint = lora_enabled and checkpoint_has_lora_adapters(checkpoint_path)
+        if lora_checkpoint:
+            injected = inject_lora(model.vlm, lora)
         model = load_alpamayo1_vlm(checkpoint_path, model)
 
+        if lora_enabled and not lora_checkpoint:
+            injected = inject_lora(model.vlm, lora)
+
+        if lora_enabled:
+            model.lora_enabled = True
+            model.lora_config = dict(lora)
+            model.lora_base_checkpoint_path = checkpoint_path
+            adapter_path = lora.get("adapter_path")
+            if adapter_path:
+                load_lora_adapter(model, adapter_path)
+            logger.info(
+                f"LoRA enabled: injected {injected} layers, "
+                f"trainable parameters={trainable_parameter_count(model)}",
+            )
+
         return model
+
+    def save_lora_adapter(self, output_dir: str | Path) -> None:
+        if not getattr(self, "lora_enabled", False):
+            raise ValueError("LoRA adapter saving requested but LoRA is not enabled")
+        write_lora_adapter(
+            self,
+            output_dir,
+            self.lora_config,
+            self.lora_base_checkpoint_path,
+        )
 
     def tie_weights(
         self,

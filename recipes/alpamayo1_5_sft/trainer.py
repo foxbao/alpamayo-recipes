@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
 from typing import Optional
 from dataclasses import dataclass, field
 
@@ -54,6 +55,28 @@ class TrainingArguments(HFTrainingArguments):
 
 class ReasoningVLA_Trainer(Trainer):
     """Trainer for Reasoning VLA models with support for custom learning rate multipliers."""
+
+    def _save_checkpoint(self, model, trial):
+        """Save LoRA runs as adapter-only checkpoints.
+
+        DeepSpeed's normal checkpoint contains the frozen 10B base model and its
+        optimizer state. That defeats the memory/storage benefit of LoRA and can
+        exhaust a single-workstation disk, so LoRA runs write only adapter tensors.
+        """
+        if not getattr(self.model, "lora_enabled", False):
+            return super()._save_checkpoint(model, trial)
+
+        checkpoint_folder = f"checkpoint-{self.state.global_step}"
+        run_dir = self._get_output_dir(trial=trial)
+        output_dir = os.path.join(run_dir, checkpoint_folder)
+        if self.is_world_process_zero():
+            self.model.save_lora_adapter(output_dir)
+            torch.save(self.args, os.path.join(output_dir, "training_args.bin"))
+            if self.args.should_save:
+                self.state.save_to_json(os.path.join(output_dir, "trainer_state.json"))
+                self._rotate_checkpoints(use_mtime=True, output_dir=run_dir)
+        if torch.distributed.is_available() and torch.distributed.is_initialized():
+            torch.distributed.barrier()
 
     def create_optimizer(self) -> torch.optim.Optimizer:
         """Create optimizer with custom learning rate multipliers for different parameter groups.

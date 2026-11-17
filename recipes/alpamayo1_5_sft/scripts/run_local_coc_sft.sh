@@ -13,6 +13,7 @@
 #   LOCAL_COC_MAX_STEPS          Override max_steps; -1 means epoch-based training.
 #   LOCAL_COC_NUM_EPOCHS         Override num_train_epochs (default comes from config).
 #   LOCAL_COC_DATALOADER_WORKERS Override dataloader_num_workers.
+#   LOCAL_COC_LORA               Enable built-in LoRA adapters when set to 1.
 #
 # Example:
 #   LOCAL_COC_SAMPLE_ROOT=/data/vla_kl/sample \
@@ -96,13 +97,16 @@ overrides=(
 )
 
 if [[ -n "${LOCAL_COC_MAX_STEPS:-}" ]]; then
-  overrides+=("trainer.max_steps=${LOCAL_COC_MAX_STEPS}")
+  overrides+=("+trainer.max_steps=${LOCAL_COC_MAX_STEPS}")
 fi
 if [[ -n "${LOCAL_COC_NUM_EPOCHS:-}" ]]; then
   overrides+=("trainer.num_train_epochs=${LOCAL_COC_NUM_EPOCHS}")
 fi
 if [[ -n "${LOCAL_COC_DATALOADER_WORKERS:-}" ]]; then
   overrides+=("trainer.dataloader_num_workers=${LOCAL_COC_DATALOADER_WORKERS}")
+fi
+if [[ "${LOCAL_COC_LORA:-0}" == "1" ]]; then
+  overrides+=("model.lora.enabled=true")
 fi
 
 echo "Launching Alpamayo-1.5 local CoC SFT"

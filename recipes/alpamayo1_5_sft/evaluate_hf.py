@@ -16,6 +16,7 @@
 import os
 from collections import defaultdict
 from itertools import islice
+from pathlib import Path
 
 import hydra
 import hydra.utils as hyu
@@ -67,7 +68,20 @@ def evaluate(cfg: DictConfig) -> None:
         logger.info(f"Loading model from {cfg.evaluate.eval_ckpt}")
         model_cls = hyu.get_class(cfg.model._target_.rsplit(".", 1)[0])
         if issubclass(model_cls, TrainableReasoningVLA):
-            cfg.model.checkpoint_path = cfg.evaluate.eval_ckpt
+            adapter_file = Path(cfg.evaluate.eval_ckpt) / "adapter_model.safetensors"
+            if adapter_file.exists():
+                if "lora" not in cfg.model:
+                    raise ValueError(
+                        "The evaluation checkpoint is a LoRA adapter, but model.lora is missing"
+                    )
+                cfg.model.lora.enabled = True
+                cfg.model.lora.adapter_path = cfg.evaluate.eval_ckpt
+                logger.info(
+                    f"Loading LoRA adapter {cfg.evaluate.eval_ckpt} on base checkpoint "
+                    f"{cfg.model.checkpoint_path}"
+                )
+            else:
+                cfg.model.checkpoint_path = cfg.evaluate.eval_ckpt
         elif issubclass(model_cls, TrainableAlpamayoR1):
             cfg.model.pretrained_model_name_or_path = cfg.evaluate.eval_ckpt
             cfg.model.stage1_vlm_checkpoint_path = None
