@@ -1,0 +1,17 @@
+# Expand the verified official-base five-example memorization test to twenty CoCs.
+defaults:
+  - sft_stage1_vla_kl_coc_only_five_official_overfit
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/twenty_sample_official_overfit_split/train
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/twenty_sample_official_overfit_split/val
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/twenty_sample_official_overfit_run
+
+task_name: alpamayo_1_5_sft_vla_kl_twenty_sample_official_overfit

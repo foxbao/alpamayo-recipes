@@ -1,0 +1,28 @@
+# Five-example memorization test for reverse CoC generation.
+defaults:
+  - sft_stage1_vla_kl_coc_only_overfit
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/five_sample_overfit_split/train
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/five_sample_overfit_split/train
+
+trainer:
+  num_train_epochs: 100
+  gradient_accumulation_steps: 1
+  learning_rate: 5e-5
+  warmup_steps: 10
+  save_total_limit: 3
+
+model:
+  lora:
+    dropout: 0.0
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/five_sample_coc_overfit_run_v2
+
+task_name: alpamayo_1_5_sft_vla_kl_five_sample_coc_overfit

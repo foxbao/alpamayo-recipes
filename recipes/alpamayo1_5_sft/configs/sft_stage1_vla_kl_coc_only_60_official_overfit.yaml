@@ -1,0 +1,17 @@
+# Nested 60-example CoC-only overfit run from the official Alpamayo checkpoint.
+defaults:
+  - sft_stage1_vla_kl_coc_only_twenty_official_overfit_v2
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/60_sample_official_overfit_split/train
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/60_sample_official_overfit_split/val
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/60_sample_official_overfit_run
+
+task_name: alpamayo_1_5_sft_vla_kl_60_sample_official_overfit

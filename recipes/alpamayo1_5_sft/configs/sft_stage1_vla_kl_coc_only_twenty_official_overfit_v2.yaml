@@ -1,0 +1,9 @@
+# Clean retry after the previous run was interrupted during startup.
+defaults:
+  - sft_stage1_vla_kl_coc_only_twenty_official_overfit
+  - _self_
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/twenty_sample_official_overfit_run_v2
+
+task_name: alpamayo_1_5_sft_vla_kl_twenty_sample_official_overfit_v2

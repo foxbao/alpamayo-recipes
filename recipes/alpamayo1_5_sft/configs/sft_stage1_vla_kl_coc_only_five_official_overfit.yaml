@@ -1,0 +1,9 @@
+# Fresh five-example CoC memorization run from the verified official checkpoint.
+defaults:
+  - sft_stage1_vla_kl_coc_only_five_overfit
+  - _self_
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/five_sample_official_overfit_run
+
+task_name: alpamayo_1_5_sft_vla_kl_five_sample_official_overfit

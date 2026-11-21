@@ -1,0 +1,34 @@
+# Overfit trial that trains only CoC text on the reverse-only training set.
+defaults:
+  - sft_stage1_vla_kl_lora
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/reverse_only_split/train
+    vla_preprocess_args:
+      components_order: ["image", "traj_history", "question", "prompt", "cot", "traj_future"]
+      components_prompt: ["cot", "traj_future"]
+      label_components: ["cot"]
+      generation_mode: false
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/reverse_only_split/train
+    vla_preprocess_args:
+      components_order: ["image", "traj_history", "question", "prompt", "cot", "traj_future"]
+      components_prompt: ["cot", "traj_future"]
+      label_components: ["cot"]
+      generation_mode: false
+
+trainer:
+  num_train_epochs: 30
+  eval_strategy: epoch
+  save_strategy: epoch
+  save_total_limit: 3
+  warmup_steps: 5
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/coc_only_overfit_run
+
+task_name: alpamayo_1_5_sft_vla_kl_coc_only_overfit
