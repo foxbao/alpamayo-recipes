@@ -28,21 +28,29 @@ Recipe 目录：
 
 ```text
 data/vla_kl/sample       -> /cloud/cloud-ssd2/data/vla_kl/sample
-data/vla_kl/train_labels -> /cloud/cloud-ssd2/data/vla_kl/train_labels
-data/vla_kl/val_labels   -> /cloud/cloud-ssd2/data/vla_kl/val_labels
-data/vla_kl/checkpoint    -> /cloud/cloud-ssd2/data/models/Alpamayo-1.5-10B-A1-format
+data/vla_kl/formal_labels/20261019_lin_007_out/policy_v010/v002 -> /cloud/cloud-ssd2/data/vla_kl/formal_labels/20261019_lin_007_out/policy_v010/v002
+data/vla_kl/formal_labels/20261111_BB_008_out/policy_v001/v001 -> /cloud/cloud-ssd2/data/vla_kl/formal_labels/20261111_BB_008_out/policy_v001/v001
+data/vla_kl/checkpoint_official -> /cloud/cloud-ssd2/data/models/Alpamayo-1.5-10B-A1-official-7aba8293
+data/vla_kl/checkpoint          -> /cloud/cloud-ssd2/data/models/Alpamayo-1.5-10B-A1-format (legacy)
+data/vla_kl/formal_labels/20261105_008_out/policy_v008/v001 -> /cloud/cloud-ssd2/data/vla_kl/formal_labels/20261105_008_out/policy_v008/v001
 ```
 
-数据包含 74 条记录：
+当前正式标签版本包含 72 条事件、28 个 record：
 
-- `20261019_lin_007_out`：4 条
-- `20261105_008_out`：58 条
-- `20261111_BB_008_out`：12 条
+- `20261019_lin_007_out`：9 条事件、4 个 record（train_labels）
+- `20261105_008_out`：39 条事件、15 个 record（train_labels_20261105_008）
+- `20261111_BB_008_out`：24 条事件、9 个 record（val_labels）
 
 当前正式标签：
 
-- train：9 条
+- train：9 条旧版本；新增版本可通过 `train_labels_20261105_008` 加入训练
 - validation：24 条
+
+如果要使用已有训练标签和新增版本一起训练，请运行：
+
+```bash
+./recipes/alpamayo1_5_sft/scripts/train_vla_kl_lora_with_20261105.sh
+```
 
 训练环境：
 
@@ -76,7 +84,7 @@ uv pip check --python ./a1_5_sft/bin/python
 export LOCAL_COC_SAMPLE_ROOT="$PWD/data/vla_kl/sample"
 export LOCAL_COC_TRAIN_VERSIONS="$PWD/data/vla_kl/train_labels"
 export LOCAL_COC_VAL_VERSIONS="$PWD/data/vla_kl/val_labels"
-export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint"
+export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint_official"
 export NPROC_PER_NODE=1
 export LOCAL_COC_OUTPUT_DIR=/cloud/cloud-ssd2/workspace/vla_sft/outputs/smoke_local_coc
 

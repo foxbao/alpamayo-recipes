@@ -10,7 +10,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 recipe_dir="$(cd -- "${script_dir}/.." && pwd)"
 cd "${recipe_dir}"
 
-checkpoint="${ALPAMAYO_A1_CHECKPOINT:-${recipe_dir}/../../data/vla_kl/checkpoint}"
+checkpoint="${ALPAMAYO_A1_CHECKPOINT:-${recipe_dir}/../../data/vla_kl/checkpoint_official}"
 train_index="${INDEXED_COC_TRAIN_INDEX:-/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/index_train.jsonl}"
 val_index="${INDEXED_COC_VAL_INDEX:-/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/index_val.jsonl}"
 tensor_root="${INDEXED_COC_TENSOR_ROOT:-/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2}"

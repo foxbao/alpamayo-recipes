@@ -11,4 +11,8 @@ data/vla_kl/sample
 data/vla_kl/train_labels
 data/vla_kl/val_labels
 data/vla_kl/checkpoint
+data/vla_kl/checkpoint_official
+data/vla_kl/formal_labels
+data/vla_kl/train_labels_20261105_008
+recipes/alpamayo1_5_sft/outputs/
 *.egg-info

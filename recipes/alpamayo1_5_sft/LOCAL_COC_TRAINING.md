@@ -70,7 +70,7 @@ source a1_5_sft/bin/activate
 export LOCAL_COC_SAMPLE_ROOT="$PWD/data/vla_kl/sample"
 export LOCAL_COC_TRAIN_VERSIONS="$PWD/data/vla_kl/train_labels"
 export LOCAL_COC_VAL_VERSIONS="$PWD/data/vla_kl/val_labels"
-export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint"
+export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint_official"
 export NPROC_PER_NODE=8
 export LOCAL_COC_OUTPUT_DIR=/data/training_runs/local_coc_stage1/run_001
 ```
@@ -97,9 +97,11 @@ LOCAL_COC_MAX_STEPS=10 ./scripts/run_local_coc_sft.sh
 ```
 
 For a single 80 GB GPU, the launcher also supports the built-in LoRA path. It
-freezes the base VLM and trains rank-8 adapters on the attention projections;
-the saved checkpoint contains only the adapter tensors and is loaded together
-with the original A1 checkpoint during evaluation:
+freezes the base VLM and trains rank-8 adapters on the attention projections.
+Startup logs list every injected module and warn if the loaded output head has
+zero rows that this target set cannot train. The saved checkpoint contains only
+adapter tensors and is loaded together with the original A1 checkpoint during
+evaluation:
 
 ```bash
 export LOCAL_COC_LORA=1
@@ -131,7 +133,7 @@ torchrun --nproc_per_node=1 -m alpamayo1_5_sft.evaluate_hf \
 
 ```bash
 cd /path/to/alpamayo-recipes
-export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint"
+export ALPAMAYO_A1_CHECKPOINT="$PWD/data/vla_kl/checkpoint_official"
 export INDEXED_COC_TRAIN_INDEX=/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/index_train.jsonl
 export INDEXED_COC_VAL_INDEX=/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2/index_val.jsonl
 export INDEXED_COC_TENSOR_ROOT=/cloud/cloud-ssd0/workspace/vla_sft/sft_data_v2
@@ -163,6 +165,15 @@ export LOCAL_COC_DATALOADER_WORKERS=4
 
 运行日志会显示样本根目录、输出目录和 train/validation 版本数量。Trainer 的配置、日志和 checkpoint 写入 `LOCAL_COC_OUTPUT_DIR`。每个样本会校验正式标签 manifest/hash、双重人工接受状态，并从原始记录读取 front/rear 图片和 localization。
 
-当前正式标签共 33 条，只适合验证训练链路和探索性小实验。两组数据按组留出后，训练集只有 9 条，不能据此评估泛化，也不应把模型用于生产。正式微调前应继续积累多个独立记录/数据组，并确认定位姿态坐标约定及希望模型学习的倒车、停车行为。
+原有两组人工确认的正式标签共 33 条。现在新增一组已审核的
+`20261105_008_out/policy_v008/v001`，共 39 条、15 个 record，现有样本目录中
+39 条图像和定位数据均可读取。它通过
+`data/vla_kl/train_labels_20261105_008` 提供独立入口；
+`sft_stage1_vla_kl_lora_with_20261105` 配置会把它和原训练集一起用于训练，
+继续用 `20261111_BB_008_out` 作验证。现有基础配置仍只用原来的正式标签，
+因此旧实验的数据选择不会变化。合并后训练集为 48 条、验证集为 24 条，
+仍属于小规模探索数据，不能据此认定有广泛泛化能力，也不应直接用于生产。
+正式微调前还应继续积累多个独立记录/数据组，并确认定位姿态坐标约定及
+希望模型学习的倒车、停车行为。
 
 这份配置监督 `cot` 和 `traj_future`。若只想训练 CoC 文本，需要另行修改模型的轨迹 token 融合与 loss 路径；不能通过删除 processor 配置中的轨迹字段来得到 CoC-only 训练。

@@ -1,0 +1,31 @@
+# LoRA SFT using the existing approved train labels plus the newly approved
+# 20261105_008_out formal-label version. Validation remains the existing
+# 20261111_BB_008_out version so the stable preset is unchanged.
+defaults:
+  - sft_stage1_local_coc
+  - _self_
+
+model:
+  checkpoint_path: ../../data/vla_kl/checkpoint_official
+  lora:
+    enabled: true
+
+data:
+  train_dataset:
+    sample_root: ../../data/vla_kl/sample
+    formal_versions:
+      - ../../data/vla_kl/formal_labels/20261019_lin_007_out/policy_v010/v002
+      - ../../data/vla_kl/formal_labels/20261105_008_out/policy_v008/v001
+  val_dataset:
+    sample_root: ../../data/vla_kl/sample
+    formal_versions:
+      - ../../data/vla_kl/formal_labels/20261111_BB_008_out/policy_v001/v001
+
+trainer:
+  deepspeed: null
+  dataloader_num_workers: 2
+  dataloader_persistent_workers: true
+  dataloader_prefetch_factor: 2
+
+paths:
+  output_dir: ../../.training_outputs/vla_kl_lora_with_20261105
