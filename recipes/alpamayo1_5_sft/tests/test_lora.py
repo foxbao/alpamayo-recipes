@@ -31,6 +31,37 @@ def test_inject_lora_freezes_base_and_preserves_initial_output():
     assert model[0].lora_B.requires_grad
 
 
+def test_lora_can_target_output_head_and_learn_a_zero_row():
+    class TinyVLM(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lm_head = nn.Linear(4, 3, bias=False)
+
+        def forward(self, inputs):
+            return self.lm_head(inputs)
+
+    model = TinyVLM()
+    with torch.no_grad():
+        model.lm_head.weight[2].zero_()
+    inputs = torch.tensor([[1.0, 0.5, -0.5, 2.0]])
+
+    injected = inject_lora(
+        model,
+        {"rank": 2, "alpha": 4, "dropout": 0.0, "target_modules": ["lm_head"]},
+    )
+
+    assert injected == 1
+    assert isinstance(model.lm_head, LoRALinear)
+    before = model(inputs)[0, 2].item()
+    loss = torch.nn.functional.cross_entropy(model(inputs), torch.tensor([2]))
+    loss.backward()
+    with torch.no_grad():
+        model.lm_head.lora_B -= 0.1 * model.lm_head.lora_B.grad
+    after = model(inputs)[0, 2].item()
+    assert model.lm_head.base_layer.weight[2].count_nonzero().item() == 0
+    assert after > before
+
+
 def test_adapter_round_trip(tmp_path: Path):
     model = nn.Sequential(nn.Linear(4, 6))
     inject_lora(model, {"rank": 2, "target_modules": ["0"], "dropout": 0.0})

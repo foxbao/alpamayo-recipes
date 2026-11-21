@@ -221,6 +221,38 @@ class LocalRecordDataset(Dataset):
             torch.from_numpy(local_rotations[future_slice]).float().unsqueeze(0),
         )
 
+    @staticmethod
+    def _chassis_history(record_dir: Path, event_timestamp: Decimal) -> str:
+        """Format observed gear and signed speed using samples no later than the event."""
+        samples = []
+        for path in (record_dir / "chassis").glob("*.json"):
+            timestamp = Decimal(path.stem)
+            if timestamp <= event_timestamp:
+                samples.append((timestamp, path))
+        samples.sort(key=lambda sample: sample[0])
+        if not samples:
+            return "Vehicle gear and speed history unavailable."
+
+        lines = ["Observed vehicle gear and signed speed before the current event:"]
+        for offset in (Decimal("-1.5"), Decimal("-1.0"), Decimal("-0.5"), Decimal("0.0")):
+            target = event_timestamp + offset
+            prior_samples = [sample for sample in samples if sample[0] <= target]
+            if not prior_samples:
+                continue
+            timestamp, path = prior_samples[-1]
+            if target - timestamp > Decimal("0.15") and offset != Decimal("0.0"):
+                continue
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            gear = payload.get("current_gear", "UNKNOWN")
+            speed = payload.get("speed_mps")
+            if speed is None:
+                continue
+            actual_offset = timestamp - event_timestamp
+            lines.append(f"t={float(actual_offset):+.2f}s gear={gear}, signed_speed={float(speed):.2f} m/s")
+        if len(lines) == 1:
+            return "Vehicle gear and speed history unavailable."
+        return "\n".join(lines)
+
     def __getitem__(self, index: int) -> dict[str, Any]:
         annotation = self.annotations[index]
         group, record = self._record_parts(annotation)
@@ -248,6 +280,7 @@ class LocalRecordDataset(Dataset):
         history_xyz, history_rot, future_xyz, future_rot = self._trajectory(
             record_dir, event_timestamp
         )
+        chassis_history = self._chassis_history(record_dir, event_timestamp)
         item = {
             "item_id": annotation["item_id"],
             "source_record": annotation["source_record"],
@@ -268,6 +301,7 @@ class LocalRecordDataset(Dataset):
             "cot": annotation["final_content"]["ego_behavior_schema"][
                 "effect_on_ego_behavior"
             ],
+            "question": chassis_history,
             "label_components": ["cot", "traj_future"],
             "generation_mode": False,
         }

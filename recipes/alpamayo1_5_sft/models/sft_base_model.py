@@ -310,9 +310,33 @@ class TrainableReasoningVLA(ReasoningVLA, TrajectoryFusionWithFutureMixin):
             if adapter_path:
                 load_lora_adapter(model, adapter_path)
             logger.info(
-                f"LoRA enabled: injected {injected} layers, "
+                f"LoRA enabled: injected {injected} layers "
+                f"({', '.join(model.vlm._lora_injected_modules)}), "
                 f"trainable parameters={trainable_parameter_count(model)}",
             )
+            output_head = getattr(model.vlm, "lm_head", None)
+            output_head_base = getattr(output_head, "base_layer", output_head)
+            if isinstance(output_head_base, torch.nn.Linear):
+                zero_rows = 0
+                weight = output_head_base.weight.detach()
+                for start in range(0, weight.shape[0], 2048):
+                    rows = weight[start : start + 2048]
+                    zero_rows += int((~rows.ne(0).any(dim=1)).sum().item())
+                head_has_adapter = any(
+                    name == "lm_head" or name.endswith(".lm_head")
+                    for name in lora.get("target_modules", [])
+                )
+                if zero_rows:
+                    message = (
+                        f"Loaded checkpoint lm_head has {zero_rows} all-zero output rows. "
+                        f"lm_head LoRA enabled={head_has_adapter}."
+                    )
+                    if head_has_adapter:
+                        logger.warning(message)
+                    else:
+                        logger.warning(
+                            message + " Those vocabulary logits cannot be trained by this LoRA run."
+                        )
 
         return model
 

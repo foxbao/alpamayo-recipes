@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 import json
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -97,17 +98,18 @@ def inject_lora(
         raise ValueError("LoRA target_modules must contain at least one module name")
 
     model.requires_grad_(False)
-    injected = 0
+    injected_modules = []
     for parent_name, parent in list(model.named_modules()):
         for child_name, child in list(parent.named_children()):
             full_name = f"{parent_name}.{child_name}" if parent_name else child_name
             if isinstance(child, nn.Linear) and _matches_target(full_name, targets):
                 setattr(parent, child_name, LoRALinear(child, rank, alpha, dropout))
-                injected += 1
+                injected_modules.append(full_name)
 
-    if injected == 0:
+    if not injected_modules:
         raise ValueError(f"LoRA found no matching linear layers for targets: {targets}")
-    return injected
+    model._lora_injected_modules = tuple(injected_modules)
+    return len(injected_modules)
 
 
 def trainable_parameter_count(model: nn.Module) -> int:
@@ -154,6 +156,20 @@ def load_lora_adapter(model: nn.Module, adapter_path: str | Path) -> None:
     adapter_file = Path(adapter_path) / "adapter_model.safetensors"
     if not adapter_file.exists():
         raise FileNotFoundError(f"Missing LoRA adapter weights: {adapter_file}")
-    result = model.load_state_dict(load_file(str(adapter_file), device="cpu"), strict=False)
+    adapter_state = load_file(str(adapter_file), device="cpu")
+    expected = {
+        f"{name}.lora_{factor}"
+        for name, module in model.named_modules()
+        if isinstance(module, LoRALinear)
+        for factor in ("A", "B")
+    }
+    missing = expected - adapter_state.keys()
+    if missing:
+        warnings.warn(
+            f"LoRA adapter {adapter_file} does not contain weights for injected modules: "
+            f"{', '.join(sorted(missing))}",
+            stacklevel=2,
+        )
+    result = model.load_state_dict(adapter_state, strict=False)
     if result.unexpected_keys:
         raise ValueError(f"Unexpected LoRA adapter keys: {result.unexpected_keys}")
