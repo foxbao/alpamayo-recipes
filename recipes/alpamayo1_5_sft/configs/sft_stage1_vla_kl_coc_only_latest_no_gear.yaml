@@ -1,0 +1,19 @@
+# CoC-only SFT using the approved VLA-KL catalog through 20261118.
+defaults:
+  - sft_stage1_vla_kl_coc_only_full_no_gear
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/combined_split_20261123/train
+    max_localization_gap_sec: 0.125
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/combined_split_20261123/val
+    max_localization_gap_sec: 0.125
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/full_vla_kl_coc_only_no_gear_20261123_run
+
+task_name: alpamayo_1_5_sft_vla_kl_latest_coc_only_no_gear

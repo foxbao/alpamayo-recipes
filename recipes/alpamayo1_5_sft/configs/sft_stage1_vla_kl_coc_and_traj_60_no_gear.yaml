@@ -1,0 +1,17 @@
+# CoC and future-trajectory reverse trial with chassis gear/speed omitted.
+defaults:
+  - sft_stage1_vla_kl_coc_only_60_no_gear
+  - _self_
+
+data:
+  train_dataset:
+    vla_preprocess_args:
+      label_components: ["cot", "traj_future"]
+  val_dataset:
+    vla_preprocess_args:
+      label_components: ["cot", "traj_future"]
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/sixty_no_gear_coc_and_traj_run
+
+task_name: alpamayo_1_5_sft_vla_kl_60_no_gear_coc_and_traj

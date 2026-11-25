@@ -1,0 +1,17 @@
+# Include the approved 20261119 remote CoC annotations.
+defaults:
+  - sft_stage1_vla_kl_coc_only_catalog_20261124_no_gear
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/combined_split_20261124_with_20261119_remote/train
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/combined_split_20261124_with_20261119_remote/val
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/full_vla_kl_coc_only_no_gear_20261124_with_remote_run
+
+task_name: alpamayo_1_5_sft_vla_kl_catalog_20261124_with_remote_coc_only_no_gear

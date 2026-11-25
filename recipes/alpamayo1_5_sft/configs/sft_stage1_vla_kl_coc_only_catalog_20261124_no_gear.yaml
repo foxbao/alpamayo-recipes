@@ -1,0 +1,17 @@
+# CoC-only SFT using the approved VLA-KL catalog through 20261119.
+defaults:
+  - sft_stage1_vla_kl_coc_only_latest_no_gear
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/combined_split_20261124/train
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/combined_split_20261124/val
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/full_vla_kl_coc_only_no_gear_20261124_run
+
+task_name: alpamayo_1_5_sft_vla_kl_catalog_20261124_coc_only_no_gear

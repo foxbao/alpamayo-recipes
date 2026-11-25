@@ -1,0 +1,27 @@
+# CoC-only reverse memorization trial with chassis gear/speed omitted.
+defaults:
+  - sft_stage1_vla_kl_coc_only_60_official_overfit
+  - _self_
+
+data:
+  train_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/sixty_no_gear_20val_split/train
+    vla_preprocess_args:
+      components_order: ["image", "traj_history", "prompt", "cot", "traj_future"]
+      components_prompt: ["cot", "traj_future"]
+      label_components: ["cot"]
+      generation_mode: false
+  val_dataset:
+    formal_versions:
+      - ../../.training_outputs/confirmed_vla_kl_lora/sixty_no_gear_20val_split/val
+    vla_preprocess_args:
+      components_order: ["image", "traj_history", "prompt", "cot", "traj_future"]
+      components_prompt: ["cot", "traj_future"]
+      label_components: ["cot"]
+      generation_mode: false
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/sixty_no_gear_coc_only_run
+
+task_name: alpamayo_1_5_sft_vla_kl_60_no_gear_coc_only
