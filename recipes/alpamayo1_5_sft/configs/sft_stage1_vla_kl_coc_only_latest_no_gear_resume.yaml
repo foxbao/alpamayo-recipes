@@ -1,0 +1,17 @@
+# Resume the latest-catalog CoC-only run from a saved adapter checkpoint.
+defaults:
+  - sft_stage1_vla_kl_coc_only_latest_no_gear
+  - _self_
+
+model:
+  lora:
+    adapter_path: ../../.training_outputs/confirmed_vla_kl_lora/full_vla_kl_coc_only_no_gear_20261123_run/checkpoint-20516
+
+trainer:
+  num_train_epochs: 8
+  warmup_steps: 0
+
+paths:
+  output_dir: ../../.training_outputs/confirmed_vla_kl_lora/full_vla_kl_coc_only_no_gear_20261123_resume_8ep_run
+
+task_name: alpamayo_1_5_sft_vla_kl_latest_coc_only_no_gear_resume
